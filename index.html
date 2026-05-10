@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map the Territory | NT 4WD Track Discovery</title>
+    <meta name="description" content="Discover untouched 4WD off-road tracks in the Northern Territory using AI-powered satellite image processing.">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;800&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <!-- Safety Disclaimer Modal -->
+    <div id="disclaimer-modal" class="scan-overlay">
+        <div class="scan-modal glass-panel" style="width: 500px; padding: 32px; text-align: left;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; color: var(--warning-color);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <h2 style="margin: 0; font-weight: 600;">Critical Safety Warning</h2>
+            </div>
+            <p style="color: var(--text-primary); margin-bottom: 12px; line-height: 1.6;">Off-road travel in the Northern Territory involves extreme risks including impassable terrain, and lack of communications.</p>
+            <ul style="color: var(--text-secondary); margin-bottom: 24px; padding-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                <li>Do not rely solely on AI-generated routes for navigation.</li>
+                <li>Always carry physical maps, a PLB/EPIRB, and excessive water.</li>
+                <li>Check local authorities for weather/road closures before departing.</li>
+            </ul>
+            <button class="btn btn-primary" id="btn-accept-disclaimer" style="width: 100%; justify-content: center; font-size: 1.1rem; padding: 12px;">I Accept the Risks</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="brand">
+                <div class="logo"></div>
+                <h1>NT Tracks AI</h1>
+            </div>
+            
+            <ul class="nav-links">
+                <li class="active" data-view="dashboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    Dashboard
+                </li>
+                <li data-view="discovery">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                    Path Extraction
+                </li>
+                <li data-view="integration">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    Map Integrations
+                </li>
+            </ul>
+
+            <div class="user-profile">
+                <div class="avatar">NT</div>
+                <div class="user-info">
+                    <span class="user-name">4WD Enthusiast</span>
+                    <span class="user-role">Explorer</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <h2>Live Map Overview</h2>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btn-scan">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+                        Scan New Territory
+                    </button>
+                    <div class="notification-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        <span class="badge">3</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Active Alerts Banner -->
+            <div class="alert-banner" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 8px; padding: 16px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px;">
+                <div style="background: #ef4444; color: white; padding: 8px; border-radius: 50%; display: flex;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                </div>
+                <div>
+                    <h4 style="color: #fca5a5; margin-bottom: 4px; font-weight: 600; font-size: 1rem;">SEVERE WEATHER WARNING</h4>
+                    <p style="color: var(--text-primary); font-size: 0.9rem; margin: 0;">Flash flooding expected in the Victoria River region. Extreme Fire Danger rating issued for Alice Springs. <a href="#" style="color: var(--accent-color); text-decoration: none; font-weight: 500;">View Details</a></p>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="view-section active">
+                <div class="stats-container">
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon mapped">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
+                        </div>
+                        <div class="stat-details">
+                            <h3>Mapped Tracks</h3>
+                            <p class="stat-value" id="stat-mapped">1,245 km</p>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon discovered">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                        </div>
+                        <div class="stat-details">
+                            <h3>AI Discovered</h3>
+                            <p class="stat-value" id="stat-discovered">342 km</p>
+                            <span class="trend positive">+12% this week</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon processing">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                        </div>
+                        <div class="stat-details">
+                            <h3>Images Processed</h3>
+                            <p class="stat-value" id="stat-images">8,930</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="map-wrapper glass-panel">
+                    <div id="main-map"></div>
+                    
+                    <!-- Floating Overlay on Map -->
+                    <div class="map-overlay" style="max-height: 450px; overflow-y: auto;">
+                        <h4>Track Database</h4>
+                        <ul class="discovery-list" id="discovery-list">
+                            <!-- Populated by JavaScript dynamically -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Discovery View / Path Extraction -->
+            <div id="view-discovery" class="view-section">
+                <div class="discovery-grid">
+                    <div class="glass-panel padded-panel">
+                        <h2>Path Extraction Module</h2>
+                        <p class="subtext">Click on the map to set a <strong>Start Point (A)</strong> and an <strong>End Point (B)</strong>. The AI will calculate the optimal off-road track between them.</p>
+                        
+                        <div id="extraction-instructions" style="padding: 16px; background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--accent-color); border-radius: 4px; margin-bottom: 20px;">
+                            Waiting for Point A...
+                        </div>
+
+                        <!-- Settings Panel (Hidden initially) -->
+                        <div id="extraction-settings" class="hidden" style="margin-bottom: 20px; text-align: left;">
+                            <h3 style="margin-bottom: 12px; font-size: 1.1rem; font-weight: 500;">AI Routing Preferences</h3>
+                            <div class="layer-toggles" style="background: rgba(255,255,255,0.03); padding: 16px; border-radius: 8px; border: 1px solid var(--glass-border);">
+                                <label style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px; cursor: pointer;">
+                                    <input type="checkbox" id="pref-river" checked style="width: 18px; height: 18px; accent-color: var(--accent-color);"> Avoid Deep Water / Rivers
+                                </label>
+                                <label style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px; cursor: pointer;">
+                                    <input type="checkbox" id="pref-mountain" checked style="width: 18px; height: 18px; accent-color: var(--accent-color);"> Avoid Steep Gradients / Mountains
+                                </label>
+                                <button class="btn btn-primary" id="btn-run-extraction" style="margin-top: 12px; justify-content: center; width: 100%;">Run AI Extraction</button>
+                                <button class="btn btn-secondary" id="btn-reset-extraction" style="margin-top: 8px; justify-content: center; width: 100%;">Reset Points</button>
+                            </div>
+                        </div>
+                        
+                        <div id="extraction-content" class="hidden">
+                            <div class="result-stats">
+                                <div><strong>Confidence:</strong> <span style="color: var(--success-color)" id="extraction-confidence">--</span></div>
+                                <div><strong>Estimated Length:</strong> <span id="extraction-length">--</span></div>
+                            </div>
+                            <button class="btn btn-primary" id="btn-save-database" style="width: 100%; margin-top: 16px; justify-content: center;">Save to Database</button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel" style="overflow: hidden;">
+                        <div id="extraction-map-container" style="width: 100%; height: 100%; min-height: 500px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Integration View -->
+            <div id="view-integration" class="view-section">
+                <div class="integration-grid">
+                    <div class="glass-panel padded-panel control-panel">
+                        <h2>Map Integration & Overlays</h2>
+                        <p class="subtext">Compare newly extracted paths with established databases like Hema Maps and Google Maps to ensure accuracy.</p>
+                        
+                        <div class="layer-toggles">
+                            <div class="toggle-row">
+                                <div>
+                                    <h4>Hema Maps Overlay</h4>
+                                    <span class="subtext">Official 4WD Track Database</span>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-hema">
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                            
+                            <div class="toggle-row">
+                                <div>
+                                    <h4>Google Maps Satellite</h4>
+                                    <span class="subtext">High-res terrain view</span>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-google">
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-row">
+                                <div>
+                                    <h4>AI Extracted Layer</h4>
+                                    <span class="subtext">Our newly discovered tracks</span>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-ai" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel" style="overflow: hidden;">
+                        <div id="integration-map-container" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scanning Overlay (Hidden by default) -->
+            <div id="scan-overlay" class="scan-overlay hidden">
+                <div class="scan-modal glass-panel">
+                    <h3>AI Image Processing</h3>
+                    <p>Analyzing Google Earth satellite imagery for untouched 4WD tracks in the Northern Territory...</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="scan-progress"></div>
+                    </div>
+                    <p class="scan-status" id="scan-status">Initiating neural network models...</p>
+                    <button class="btn btn-secondary" id="btn-cancel-scan">Cancel</button>
+                </div>
+            </div>
+
+            <!-- User Feedback / Verification Modal (Hidden by default) -->
+            <div id="feedback-modal" class="scan-overlay hidden">
+                <div class="scan-modal glass-panel" style="width: 600px; padding: 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h3 style="margin: 0;">User Feedback & Verification</h3>
+                        <button class="btn-icon" id="btn-close-feedback" style="margin: 0;"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                    </div>
+                    <p style="text-align: left; color: var(--text-secondary); margin-bottom: 16px; font-size: 0.9rem;">
+                        Help improve our algorithm! As a 4WD enthusiast, you can manually correct the path by dragging the waypoints on the map below to align perfectly with the actual physical track.
+                    </p>
+                    <div id="feedback-map" style="width: 100%; height: 350px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--glass-border);"></div>
+                    <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                        <button class="btn btn-secondary" id="btn-cancel-correction">Cancel</button>
+                        <button class="btn btn-primary" id="btn-save-correction">Save Corrections</button>
+                    </div>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
